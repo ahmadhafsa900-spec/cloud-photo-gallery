@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Contact Sheet — Photo Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #17150f;
+    --paper: #ede6d6;
+    --paper-dim: #ddd4bd;
+    --safelight: #e0a733;
+    --safelight-dim: #b5842a;
+    --darkred: #9c3b2c;
+    --olive: #75705a;
+    --line: #3a3626;
+    --radius: 2px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  .app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+  /* --- Sidebar: film-strip perforation motif --- */
+  .sidebar {
+    background: #100f0a;
+    border-right: 1px solid var(--line);
+    padding: 28px 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar::before, .sidebar::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 14px;
+    background-image: radial-gradient(circle, var(--ink) 3px, transparent 3.5px);
+    background-size: 14px 22px;
+    background-repeat: repeat-y;
+  }
+  .sidebar::before { left: 0; }
+  .sidebar::after { right: 0; }
+
+  .brand {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    padding: 0 28px 20px;
+    letter-spacing: 0.01em;
+  }
+  .brand span { color: var(--safelight); }
+
+  .album-list { padding: 0 28px; flex: 1; overflow-y: auto; }
+  .album-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 9px 0;
+    font-size: 14px;
+    color: var(--olive);
+    cursor: pointer;
+    border-bottom: 1px solid rgba(117,112,90,0.25);
+  }
+  .album-item:hover { color: var(--paper); }
+  .album-item.active { color: var(--safelight); font-weight: 500; }
+  .album-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+  .new-album {
+    margin: 16px 28px 0;
+    display: flex;
+    gap: 6px;
+  }
+  .new-album input {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--paper);
+    padding: 6px 8px;
+    font-size: 13px;
+    font-family: inherit;
+    border-radius: var(--radius);
+  }
+  .new-album button {
+    background: transparent;
+    border: 1px solid var(--olive);
+    color: var(--olive);
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: var(--radius);
+  }
+  .new-album button:hover { border-color: var(--safelight); color: var(--safelight); }
+
+  /* --- Main --- */
+  main { padding: 32px 40px 60px; }
+
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 24px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 30px;
+    margin: 0;
+  }
+  .subhead {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--olive);
+    margin-top: 6px;
+  }
+
+  .dropzone {
+    border: 1.5px dashed var(--olive);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--olive);
+    cursor: pointer;
+    min-width: 260px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .dropzone.drag { border-color: var(--safelight); color: var(--safelight); }
+  .dropzone input { display: none; }
+
+  .tag-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 22px;
+  }
+  .chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    border: 1px solid var(--line);
+    color: var(--olive);
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .chip.active { border-color: var(--safelight); color: var(--safelight); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 3px;
+  }
+
+  .frame {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background: #0b0a07;
+    overflow: hidden;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .frame .index {
+    position: absolute;
+    top: 6px; left: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--safelight);
+    background: rgba(0,0,0,0.55);
+    padding: 2px 5px;
+    border-radius: var(--radius);
+  }
+  .frame:hover { border-color: var(--safelight); }
+
+  .empty {
+    grid-column: 1 / -1;
+    color: var(--olive);
+    font-size: 14px;
+    padding: 60px 0;
+    text-align: center;
+    border: 1px dashed var(--line);
+  }
+
+  /* --- Lightbox --- */
+  .lightbox {
+    position: fixed; inset: 0;
+    background: rgba(10,9,6,0.94);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 40px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 28px;
+    max-width: 1100px;
+    width: 100%;
+    max-height: 90vh;
+  }
+  .lightbox img { max-width: 100%; max-height: 82vh; object-fit: contain; }
+  .lightbox-meta { font-size: 13px; }
+  .lightbox-meta h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 19px;
+    margin: 0 0 14px;
+    word-break: break-word;
+  }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--olive);
+    text-transform: lowercase;
+    margin-bottom: 5px;
+  }
+  .field select, .field input {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--paper);
+    padding: 7px 8px;
+    font-size: 13px;
+    font-family: inherit;
+    border-radius: var(--radius);
+  }
+  .lightbox-actions { display: flex; gap: 8px; margin-top: 18px; }
+  .btn {
+    border-radius: var(--radius);
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--paper);
+  }
+  .btn.save { border-color: var(--safelight); color: var(--safelight); }
+  .btn.danger { border-color: var(--darkred); color: var(--darkred); }
+  .btn:hover { opacity: 0.8; }
+  .close-x {
+    position: absolute; top: 20px; right: 30px;
+    color: var(--paper); font-size: 22px; cursor: pointer;
+    background: none; border: none;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--paper);
+    color: var(--ink);
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    display: none;
+    z-index: 60;
+  }
+  .toast.show { display: block; }
+
+  @media (max-width: 720px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: flex; flex-direction: row; overflow-x: auto; padding: 16px; }
+    .sidebar::before, .sidebar::after { display: none; }
+    .brand { display: none; }
+    .album-list { display: flex; gap: 16px; padding: 0; }
+    .new-album { display: none; }
+    main { padding: 20px; }
+    .lightbox-inner { grid-template-columns: 1fr; overflow-y: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">contact <span>sheet</span></div>
+    <div class="album-list" id="albumList"></div>
+    <div class="new-album">
+      <input type="text" id="newAlbumName" placeholder="new album…" />
+      <button id="newAlbumBtn">+</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="top-row">
+      <div>
+        <h1>Your gallery</h1>
+        <div class="subhead" id="countLabel">loading…</div>
+      </div>
+      <div class="dropzone" id="dropzone">
+        drag photos here, or click to choose files
+        <input type="file" id="fileInput" accept="image/*" multiple />
+      </div>
+    </div>
+
+    <div class="tag-filter" id="tagFilter"></div>
+
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="close-x" id="closeLightbox">&times;</button>
+  <div class="lightbox-inner">
+    <img id="lightboxImg" src="" alt="" />
+    <div class="lightbox-meta">
+      <h2 id="lightboxName"></h2>
+      <div class="field">
+        <label>album</label>
+        <select id="editAlbum"></select>
+      </div>
+      <div class="field">
+        <label>tags (comma separated)</label>
+        <input type="text" id="editTags" />
+      </div>
+      <div class="lightbox-actions">
+        <button class="btn save" id="saveEdit">Save</button>
+        <button class="btn danger" id="deletePhoto">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Point this at your deployed backend. Defaults to local dev server.
+  const API_BASE = window.API_BASE || "http://localhost:4000";
+
+  let photos = [];
+  let albums = [];
+  let activeAlbum = "";
+  let activeTag = "";
+  let currentPhotoId = null;
+
+  const grid = document.getElementById("grid");
+  const albumList = document.getElementById("albumList");
+  const tagFilter = document.getElementById("tagFilter");
+  const countLabel = document.getElementById("countLabel");
+  const toast = document.getElementById("toast");
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2400);
+  }
+
+  async function api(path, opts = {}) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: { "Content-Type": "application/json" },
+      ...opts,
+    });
+    if (!res.ok && res.status !== 204) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || `Request failed: ${res.status}`);
+    }
+    return res.status === 204 ? null : res.json();
+  }
+
+  async function loadAlbums() {
+    albums = await api("/api/albums");
+    renderAlbums();
+    populateAlbumSelect();
+  }
+
+  function renderAlbums() {
+    albumList.innerHTML = "";
+    const all = document.createElement("div");
+    all.className = "album-item" + (activeAlbum === "" ? " active" : "");
+    all.innerHTML = `<span>All photos</span>`;
+    all.onclick = () => { activeAlbum = ""; loadPhotos(); renderAlbums(); };
+    albumList.appendChild(all);
+
+    albums.forEach((a) => {
+      const el = document.createElement("div");
+      el.className = "album-item" + (activeAlbum === a.name ? " active" : "");
+      const count = photos.filter((p) => p.album === a.name).length;
+      el.innerHTML = `<span>${a.name}</span><span class="album-count">${count || ""}</span>`;
+      el.onclick = () => { activeAlbum = a.name; loadPhotos(); renderAlbums(); };
+      albumList.appendChild(el);
+    });
+  }
+
+  function populateAlbumSelect() {
+    const select = document.getElementById("editAlbum");
+    select.innerHTML = albums.map((a) => `<option value="${a.name}">${a.name}</option>`).join("");
+  }
+
+  function renderTags() {
+    const tagSet = new Set();
+    photos.forEach((p) => p.tags.forEach((t) => tagSet.add(t)));
+    tagFilter.innerHTML = "";
+    if (tagSet.size === 0) return;
+    Array.from(tagSet).sort().forEach((t) => {
+      const chip = document.createElement("div");
+      chip.className = "chip" + (activeTag === t ? " active" : "");
+      chip.textContent = "#" + t;
+      chip.onclick = () => { activeTag = activeTag === t ? "" : t; loadPhotos(); };
+      tagFilter.appendChild(chip);
+    });
+  }
+
+  async function loadPhotos() {
+    const params = new URLSearchParams();
+    if (activeAlbum) params.set("album", activeAlbum);
+    if (activeTag) params.set("tag", activeTag);
+    photos = await api(`/api/photos?${params.toString()}`);
+    renderGrid();
+    renderTags();
+    renderAlbums();
+  }
+
+  function renderGrid() {
+    grid.innerHTML = "";
+    countLabel.textContent = `${photos.length} photo${photos.length === 1 ? "" : "s"}${activeAlbum ? " · " + activeAlbum : ""}${activeTag ? " · #" + activeTag : ""}`;
+    if (photos.length === 0) {
+      grid.innerHTML = `<div class="empty">Nothing here yet — drag a photo up top to fill the frame.</div>`;
+      return;
+    }
+    photos.forEach((p, i) => {
+      const frame = document.createElement("div");
+      frame.className = "frame";
+      frame.innerHTML = `<span class="index">${String(i + 1).padStart(2, "0")}</span><img src="${p.viewUrl}" alt="${p.filename}" loading="lazy" />`;
+      frame.onclick = () => openLightbox(p);
+      grid.appendChild(frame);
+    });
+  }
+
+  function openLightbox(p) {
+    currentPhotoId = p.id;
+    document.getElementById("lightboxImg").src = p.viewUrl;
+    document.getElementById("lightboxName").textContent = p.filename;
+    document.getElementById("editAlbum").value = p.album;
+    document.getElementById("editTags").value = p.tags.join(", ");
+    document.getElementById("lightbox").classList.add("open");
+  }
+
+  document.getElementById("closeLightbox").onclick = () =>
+    document.getElementById("lightbox").classList.remove("open");
+
+  document.getElementById("saveEdit").onclick = async () => {
+    const album = document.getElementById("editAlbum").value;
+    const tags = document.getElementById("editTags").value
+      .split(",").map((t) => t.trim()).filter(Boolean);
+    await api(`/api/photos/${currentPhotoId}`, { method: "PATCH", body: JSON.stringify({ album, tags }) });
+    document.getElementById("lightbox").classList.remove("open");
+    showToast("Saved");
+    await loadAlbums();
+    await loadPhotos();
+  };
+
+  document.getElementById("deletePhoto").onclick = async () => {
+    if (!confirm("Delete this photo permanently?")) return;
+    await api(`/api/photos/${currentPhotoId}`, { method: "DELETE" });
+    document.getElementById("lightbox").classList.remove("open");
+    showToast("Deleted");
+    await loadPhotos();
+  };
+
+  document.getElementById("newAlbumBtn").onclick = async () => {
+    const input = document.getElementById("newAlbumName");
+    const name = input.value.trim();
+    if (!name) return;
+    await api("/api/albums", { method: "POST", body: JSON.stringify({ name }) });
+    input.value = "";
+    await loadAlbums();
+  };
+
+  // --- Upload flow: presign -> PUT to S3 -> record metadata ---
+  async function uploadFile(file) {
+    const { uploadUrl, key } = await api("/api/photos/presign", {
+      method: "POST",
+      body: JSON.stringify({ filename: file.name, contentType: file.type }),
+    });
+
+    await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: file,
+    });
+
+    await api("/api/photos", {
+      method: "POST",
+      body: JSON.stringify({
+        key,
+        filename: file.name,
+        size: file.size,
+        contentType: file.type,
+        album: activeAlbum || "Unsorted",
+        tags: [],
+      }),
+    });
+  }
+
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+    if (files.length === 0) return;
+    showToast(`Uploading ${files.length} photo${files.length === 1 ? "" : "s"}…`);
+    try {
+      await Promise.all(files.map(uploadFile));
+      showToast("Upload complete");
+    } catch (err) {
+      console.error(err);
+      showToast("Upload failed — check console / API config");
+    }
+    await loadAlbums();
+    await loadPhotos();
+  }
+
+  const dropzone = document.getElementById("dropzone");
+  const fileInput = document.getElementById("fileInput");
+  dropzone.onclick = () => fileInput.click();
+  fileInput.onchange = (e) => handleFiles(e.target.files);
+  ["dragenter", "dragover"].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add("drag"); })
+  );
+  ["dragleave", "drop"].forEach((evt) =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove("drag"); })
+  );
+  dropzone.addEventListener("drop", (e) => handleFiles(e.dataTransfer.files));
+
+  (async function init() {
+    await loadAlbums();
+    await loadPhotos();
+  })();
+</script>
+</body>
+</html>
